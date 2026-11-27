@@ -2,9 +2,9 @@ import { cloneElement, isValidElement } from 'react'
 
 const buttonVariants = {
   default:
-    'bg-violet-500 text-white shadow-lg shadow-violet-950/30 hover:bg-violet-400 focus-visible:ring-violet-300',
+    'bg-violet-600 text-white hover:bg-violet-700 focus-visible:ring-violet-400',
   outline:
-    'border border-white/15 bg-white/[0.03] text-slate-200 hover:border-white/25 hover:bg-white/[0.07] focus-visible:ring-white/40',
+    'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 focus-visible:ring-violet-400',
 }
 
 const buttonSizes = {
@@ -21,7 +21,7 @@ export function Button({
   children,
   ...props
 }) {
-  const classes = `inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl font-medium transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#08090d] disabled:pointer-events-none disabled:opacity-50 ${buttonVariants[variant]} ${buttonSizes[size]} ${className}`
+  const classes = `inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:pointer-events-none disabled:opacity-50 ${buttonVariants[variant]} ${buttonSizes[size]} ${className}`
 
   if (asChild && isValidElement(children)) {
     return cloneElement(children, {
@@ -40,7 +40,7 @@ export function Button({
 export function Card({ className = '', ...props }) {
   return (
     <section
-      className={`rounded-2xl border border-white/10 bg-[#101116] text-white ${className}`}
+      className={`rounded-xl border border-slate-200 bg-white text-slate-900 shadow-sm ${className}`}
       {...props}
     />
   )
@@ -57,7 +57,7 @@ export function CardContent({ className = '', ...props }) {
 export function Input({ className = '', ...props }) {
   return (
     <input
-      className={`flex h-11 w-full rounded-xl border border-white/10 bg-[#0b0c11] px-3.5 py-2 text-sm text-white shadow-sm outline-none transition placeholder:text-slate-600 hover:border-white/20 focus:border-violet-400/70 focus:ring-2 focus:ring-violet-400/15 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+      className={`flex h-11 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
       {...props}
     />
   )
@@ -66,7 +66,7 @@ export function Input({ className = '', ...props }) {
 export function Label({ className = '', ...props }) {
   return (
     <label
-      className={`text-sm font-medium leading-none text-slate-200 ${className}`}
+      className={`text-sm font-medium leading-none text-slate-700 ${className}`}
       {...props}
     />
   )
