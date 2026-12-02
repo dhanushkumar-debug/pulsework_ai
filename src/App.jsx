@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, Layers3, LockKeyhole, Mail } from 'lucide-react'
+import { useForm } from 'react-hook-form'
+import { ArrowRight, Layers3, ClipboardList, LockKeyhole, Mail } from 'lucide-react'
 import heroImage from './assets/hero.png'
 import { Button, Card, CardHeader, Input, Label } from './components/ui'
 
@@ -37,6 +38,7 @@ function LandingPage() {
           <Logo />
           <div className="flex items-center gap-5 text-sm">
             <a className="hidden text-slate-600 hover:text-violet-700 sm:inline" href="#features">Features</a>
+            <a className="text-slate-600 hover:text-violet-700" href="#create-task">Create task</a>
             <a className="text-slate-600 hover:text-violet-700" href="#login">Log in</a>
             <Button asChild size="sm"><a href="#register">Register</a></Button>
           </div>
@@ -54,7 +56,7 @@ function LandingPage() {
               PulseWorks brings your team, tools, and tasks together in one simple workspace.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <Button asChild size="lg"><a href="#register">Get started <ArrowRight size={16} /></a></Button>
+              <Button asChild size="lg"><a href="#create-task">Create a task <ArrowRight size={16} /></a></Button>
               <Button asChild variant="outline" size="lg"><a href="#features">Explore features</a></Button>
             </div>
           </div>
@@ -85,6 +87,147 @@ function LandingPage() {
     </div>
   )
 }
+
+function CreateTaskPage() {
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm({
+    defaultValues: {
+      status: 'Pending',
+    },
+  })
+
+  function onSubmit(taskData) {
+    console.log('Task submitted:', taskData)
+  }
+
+  const controlClassName =
+    'flex h-11 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15'
+
+  return (
+    <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-900 sm:py-12">
+      <div className="mx-auto max-w-3xl">
+        <div className="mb-8 flex items-center justify-between">
+          <a className="text-sm text-slate-600 hover:text-violet-700" href="#home">PulseWorks AI</a>
+          <a className="text-sm text-slate-600 hover:text-violet-700" href="#home">Home</a>
+        </div>
+
+        <Card>
+          <CardHeader className="border-b border-slate-100">
+            <div className="flex items-center gap-3">
+              <span className="grid size-10 place-items-center rounded-lg bg-violet-100 text-violet-700">
+                <ClipboardList size={20} aria-hidden="true" />
+              </span>
+              <div>
+                <h1 className="text-2xl font-semibold tracking-tight">Create New Task</h1>
+                <p className="mt-1 text-sm text-slate-600">Add the details and assign an owner for this task.</p>
+              </div>
+            </div>
+          </CardHeader>
+
+          <form className="space-y-5 p-6" noValidate onSubmit={handleSubmit(onSubmit)}>
+            <div className="space-y-2">
+              <Label htmlFor="title">Task title</Label>
+              <Input
+                id="title"
+                placeholder="e.g. Prepare product launch"
+                aria-invalid={Boolean(errors.title)}
+                aria-describedby={errors.title ? 'title-error' : undefined}
+                {...register('title', { required: 'Please enter a task title.' })}
+              />
+              {errors.title && <p id="title-error" className="text-sm text-red-600">{errors.title.message}</p>}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="description">Description</Label>
+              <textarea
+                id="description"
+                className="min-h-28 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-3 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15"
+                placeholder="Add a brief description of the task"
+                aria-invalid={Boolean(errors.description)}
+                aria-describedby={errors.description ? 'description-error' : undefined}
+                {...register('description', { required: 'Please add a task description.' })}
+              />
+              {errors.description && <p id="description-error" className="text-sm text-red-600">{errors.description.message}</p>}
+            </div>
+
+            <div className="grid gap-5 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="assignedEmployee">Assigned employee</Label>
+                <select
+                  id="assignedEmployee"
+                  className={controlClassName}
+                  aria-invalid={Boolean(errors.assignedEmployee)}
+                  aria-describedby={errors.assignedEmployee ? 'employee-error' : undefined}
+                  {...register('assignedEmployee', { required: 'Please select an employee.' })}
+                >
+                  <option value="">Select an employee</option>
+                  <option value="Alex Morgan">Alex Morgan</option>
+                  <option value="Jamie Chen">Jamie Chen</option>
+                  <option value="Taylor Brooks">Taylor Brooks</option>
+                  <option value="Jordan Lee">Jordan Lee</option>
+                </select>
+                {errors.assignedEmployee && <p id="employee-error" className="text-sm text-red-600">{errors.assignedEmployee.message}</p>}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="priority">Priority</Label>
+                <select
+                  id="priority"
+                  className={controlClassName}
+                  aria-invalid={Boolean(errors.priority)}
+                  aria-describedby={errors.priority ? 'priority-error' : undefined}
+                  {...register('priority', { required: 'Please select a priority.' })}
+                >
+                  <option value="">Select priority</option>
+                  <option value="Low">Low</option>
+                  <option value="Medium">Medium</option>
+                  <option value="High">High</option>
+                </select>
+                {errors.priority && <p id="priority-error" className="text-sm text-red-600">{errors.priority.message}</p>}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="dueDate">Due date</Label>
+                <Input
+                  id="dueDate"
+                  type="date"
+                  aria-invalid={Boolean(errors.dueDate)}
+                  aria-describedby={errors.dueDate ? 'due-date-error' : undefined}
+                  {...register('dueDate', { required: 'Please select a due date.' })}
+                />
+                {errors.dueDate && <p id="due-date-error" className="text-sm text-red-600">{errors.dueDate.message}</p>}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="status">Task status</Label>
+                <select
+                  id="status"
+                  className={controlClassName}
+                  aria-invalid={Boolean(errors.status)}
+                  aria-describedby={errors.status ? 'status-error' : undefined}
+                  {...register('status', { required: 'Please select a task status.' })}
+                >
+                  <option value="Pending">Pending</option>
+                  <option value="In Progress">In Progress</option>
+                  <option value="Completed">Completed</option>
+                </select>
+                {errors.status && <p id="status-error" className="text-sm text-red-600">{errors.status.message}</p>}
+              </div>
+            </div>
+
+            <div className="flex justify-end border-t border-slate-100 pt-5">
+              <Button type="submit" size="lg">Create Task</Button>
+            </div>
+          </form>
+        </Card>
+      </div>
+    </main>
+  )
+}
+
 
 function AuthPage({ mode }) {
   const isRegister = mode === 'register'
@@ -181,7 +324,7 @@ function AuthPage({ mode }) {
 
 function getPage() {
   const route = window.location.hash.slice(1)
-  return route === 'login' || route === 'register' ? route : 'home'
+  return route === 'login' || route === 'register' || route === 'create-task' ? route : 'home'
 }
 
 function App() {
@@ -200,7 +343,9 @@ function App() {
     return () => window.removeEventListener('hashchange', syncPage)
   }, [page])
 
-  return page === 'home' ? <LandingPage /> : <AuthPage key={page} mode={page} />
+  if (page === 'home') return <LandingPage />
+  if (page === 'create-task') return <CreateTaskPage />
+  return <AuthPage key={page} mode={page} />
 }
 
 export default App
