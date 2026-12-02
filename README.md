@@ -1,17 +1,36 @@
 # PulseWorks AI
 
-A responsive PulseWorks AI landing page with matching login and registration screens, built with React, Tailwind CSS, and reusable shadcn-style UI primitives.
+A responsive PulseWorks AI landing page, authentication flow, and React Hook Form task workspace backed by an Express + MongoDB API.
 
-The **Create task** link opens a React Hook Form task form. Submitting a completed form logs its title, description, assignee, priority, due date, and status in the browser console.
+## Environment setup
+
+Copy `.env.example` to `.env` and fill in your MongoDB credentials and `MONGODB_URI`:
+
+- `PORT` (default `5000`)
+- `CORS_ORIGINS` (comma-separated frontend origins)
+- `MONGODB_URI`
+- `MONGODB_DB_NAME` (default `pulseworks`)
+- `JWT_SECRET`
 
 ## Run locally
 
+Install dependencies:
+
 ```sh
 npm install
-npm run dev
 ```
 
-Use **Create task** to open the task form, or **Log in** and **Register** to open the account screens. The account forms provide client-side validation and interface feedback; connect an authentication provider to enable account creation and sign-in.
+Start the Express + MongoDB API server (port `5000`):
+
+```sh
+npm run dev:server
+```
+
+In a second terminal, start the Vite frontend (port `5173`):
+
+```sh
+npm run dev
+```
 
 ## Production checks
 
