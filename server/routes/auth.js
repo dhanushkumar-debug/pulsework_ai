@@ -1,32 +1,48 @@
 import bcrypt from 'bcryptjs'
 import express from 'express'
-import { requireAuth, signAuthToken } from '../middleware/auth.js'
+import rateLimit from 'express-rate-limit'
+import { getUserRole, requireAuth, signAuthToken } from '../middleware/auth.js'
 import { User } from '../models/User.js'
 
 const router = express.Router()
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: { error: 'Too many authentication attempts. Please try again later.' },
+})
 
 function serializeUser(user) {
   return {
     id: user._id.toString(),
     fullName: user.fullName,
     email: user.email,
+    role: getUserRole(user),
   }
 }
 
-router.post('/register', async (req, res) => {
+router.post('/register', authLimiter, async (req, res) => {
   try {
     const fullName = typeof req.body.fullName === 'string' ? req.body.fullName.trim() : ''
     const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : ''
     const password = typeof req.body.password === 'string' ? req.body.password : ''
 
-    if (fullName.length < 2) {
-      return res.status(400).json({ error: 'Please enter your full name.' })
+    if (fullName.length < 2 || fullName.length > 120) {
+      return res.status(400).json({ error: 'Full name must be between 2 and 120 characters.' })
     }
-    if (!email || !email.includes('@')) {
+    if (
+      !email ||
+      email.length > 254 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+    ) {
       return res.status(400).json({ error: 'Please enter a valid email address.' })
     }
     if (password.length < 8) {
       return res.status(400).json({ error: 'Password must be at least 8 characters long.' })
+    }
+    if (Buffer.byteLength(password, 'utf8') > 72) {
+      return res.status(400).json({ error: 'Password must be 72 bytes or fewer.' })
     }
 
     const existing = await User.findOne({ email }).lean()
@@ -34,7 +50,7 @@ router.post('/register', async (req, res) => {
       return res.status(409).json({ error: 'An account with this email already exists.' })
     }
 
-    const passwordHash = await bcrypt.hash(password, 10)
+    const passwordHash = await bcrypt.hash(password, 12)
     const user = await User.create({ fullName, email, passwordHash })
     const token = signAuthToken(user)
 
@@ -48,7 +64,7 @@ router.post('/register', async (req, res) => {
   }
 })
 
-router.post('/login', async (req, res) => {
+router.post('/login', authLimiter, async (req, res) => {
   try {
     const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : ''
     const password = typeof req.body.password === 'string' ? req.body.password : ''

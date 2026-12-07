@@ -5,6 +5,8 @@ const buttonVariants = {
     'bg-violet-600 text-white hover:bg-violet-700 focus-visible:ring-violet-400',
   outline:
     'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 focus-visible:ring-violet-400',
+  ghost:
+    'text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus-visible:ring-violet-400',
 }
 
 const buttonSizes = {
@@ -21,7 +23,7 @@ export function Button({
   children,
   ...props
 }) {
-  const classes = `inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:pointer-events-none disabled:opacity-50 ${buttonVariants[variant]} ${buttonSizes[size]} ${className}`
+  const classes = `inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:pointer-events-none disabled:opacity-50 ${buttonVariants[variant] || buttonVariants.default} ${buttonSizes[size] || buttonSizes.default} ${className}`
 
   if (asChild && isValidElement(children)) {
     return cloneElement(children, {
@@ -67,6 +69,15 @@ export function Label({ className = '', ...props }) {
   return (
     <label
       className={`text-sm font-medium leading-none text-slate-700 ${className}`}
+      {...props}
+    />
+  )
+}
+
+export function Badge({ className = '', ...props }) {
+  return (
+    <span
+      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${className}`}
       {...props}
     />
   )
