@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { Image, LayoutDashboard, LogOut, Menu, PlusCircle, Sparkles, User, X } from 'lucide-react'
 import { useAuth } from '../context/useAuth'
 import { Button } from './ui'
+import { NotificationCenter } from './NotificationCenter'
 
 function navLinkClass({ isActive }) {
   return `inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition ${
@@ -112,6 +113,8 @@ export function Layout() {
               </>
             )}
           </div>
+
+          {isAuthenticated && <NotificationCenter />}
 
           <button
             type="button"

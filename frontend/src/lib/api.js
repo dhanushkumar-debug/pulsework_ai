@@ -1,6 +1,6 @@
 import axios from 'axios'
 
-const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, '')
+export const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, '')
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -183,6 +183,33 @@ export async function deleteTask(token, taskId) {
     return { ok: true }
   }
   return request(`/api/tasks/${taskId}`, { method: 'DELETE', token })
+}
+
+export function fetchNotifications(token) {
+  return request('/api/notifications', { token })
+}
+
+export function markNotificationRead(token, notificationId) {
+  return request(`/api/notifications/${notificationId}/read`, {
+    method: 'PATCH',
+    token,
+  })
+}
+
+export function fetchTeamActivity(token) {
+  return request('/api/activity', { token })
+}
+
+export function fetchTaskComments(token, taskId) {
+  return request(`/api/tasks/${taskId}/comments`, { token })
+}
+
+export function createTaskComment(token, taskId, content) {
+  return request(`/api/tasks/${taskId}/comments`, {
+    method: 'POST',
+    body: { content },
+    token,
+  })
 }
 
 export function fetchPhotos(token) {

@@ -3,6 +3,7 @@ import express from 'express'
 import rateLimit from 'express-rate-limit'
 import { getUserRole, requireAuth, signAuthToken } from '../middleware/auth.js'
 import { User } from '../models/User.js'
+import { notifyWorkspaceMemberAdded } from '../services/realtime.js'
 
 const router = express.Router()
 const authLimiter = rateLimit({
@@ -52,6 +53,7 @@ router.post('/register', authLimiter, async (req, res) => {
 
     const passwordHash = await bcrypt.hash(password, 12)
     const user = await User.create({ fullName, email, passwordHash })
+    await notifyWorkspaceMemberAdded(user)
     const token = signAuthToken(user)
 
     return res.status(201).json({

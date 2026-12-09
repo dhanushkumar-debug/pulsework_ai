@@ -7,7 +7,16 @@ import {
   requireAuth,
 } from '../middleware/auth.js'
 import { TASK_PRIORITIES, TASK_STATUSES, Task } from '../models/Task.js'
+import { TaskComment } from '../models/TaskComment.js'
 import { User } from '../models/User.js'
+import {
+  createActivity,
+  createNotification,
+  emitWorkspace,
+  notifyWorkspace,
+  saveTaskComment,
+  serializeComment,
+} from '../services/realtime.js'
 
 const router = express.Router()
 
@@ -37,6 +46,12 @@ function serializeTask(task) {
     createdAt: task.createdAt,
     updatedAt: task.updatedAt,
   }
+}
+
+function statusActivityMessage(actorName, task) {
+  if (task.status === 'Completed') return `${actorName} completed "${task.title}".`
+  if (task.status === 'In Progress') return `${actorName} started working on "${task.title}".`
+  return `${actorName} moved "${task.title}" back to Pending.`
 }
 
 async function findEmployee(userId) {
@@ -75,6 +90,51 @@ router.get('/', async (_req, res) => {
   } catch (error) {
     console.error('List tasks error:', error)
     return res.status(500).json({ error: 'Unable to load tasks.' })
+  }
+})
+
+router.get('/:id/comments', async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ error: 'Invalid task id.' })
+    }
+    if (!(await Task.exists({ _id: req.params.id }))) {
+      return res.status(404).json({ error: 'Task not found.' })
+    }
+
+    const comments = await TaskComment.find({ taskId: req.params.id })
+      .populate('authorId', 'fullName')
+      .sort({ createdAt: 1 })
+      .lean()
+    return res.json({ comments: comments.map(serializeComment) })
+  } catch (error) {
+    console.error('List task comments error:', error)
+    return res.status(500).json({ error: 'Unable to load task comments.' })
+  }
+})
+
+router.post('/:id/comments', async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ error: 'Invalid task id.' })
+    }
+    const content = typeof req.body?.content === 'string' ? req.body.content.trim() : ''
+    if (!content || content.length > 2000) {
+      return res.status(400).json({ error: 'Comment must be between 1 and 2000 characters.' })
+    }
+
+    const comment = await saveTaskComment({
+      taskId: req.params.id,
+      author: req.authenticatedUser,
+      content,
+    })
+    return res.status(201).json({ comment })
+  } catch (error) {
+    if (error.statusCode === 404) {
+      return res.status(404).json({ error: error.message })
+    }
+    console.error('Create task comment error:', error)
+    return res.status(500).json({ error: 'Unable to save task comment.' })
   }
 })
 
@@ -119,11 +179,37 @@ router.post('/', async (req, res) => {
       createdBy: req.userId,
     })
 
+    const serializedTask = serializeTask({
+      ...task.toObject(),
+      assignedTo: assignee,
+    })
+    emitWorkspace('task_created', { task: serializedTask })
+    if (req.userRole === 'admin') {
+      emitWorkspace('task_assigned', { task: serializedTask })
+      await createNotification({
+        userId: assignee._id,
+        type: 'task_assigned',
+        title: 'New task assigned',
+        message: `You were assigned "${task.title}".`,
+        taskId: task._id,
+      })
+      await createActivity({
+        actor: req.authenticatedUser,
+        type: 'task_assigned',
+        message: `${req.authenticatedUser.fullName} assigned "${task.title}" to ${assignee.fullName}.`,
+        taskId: task._id,
+      })
+    } else {
+      await createActivity({
+        actor: req.authenticatedUser,
+        type: 'task_created',
+        message: `${req.authenticatedUser.fullName} created "${task.title}".`,
+        taskId: task._id,
+      })
+    }
+
     return res.status(201).json({
-      task: serializeTask({
-        ...task.toObject(),
-        assignedTo: assignee,
-      }),
+      task: serializedTask,
     })
   } catch (error) {
     console.error('Create task error:', error)
@@ -194,6 +280,10 @@ router.patch('/:id', async (req, res) => {
       return res.status(400).json({ error: 'No valid fields provided to update.' })
     }
 
+    const previous = await Task.findById(id).lean()
+    if (!previous) {
+      return res.status(404).json({ error: 'Task not found or you cannot update it.' })
+    }
     const filter = { _id: id }
     if (req.userRole !== 'admin') filter.assignedTo = req.userId
     const task = await Task.findOneAndUpdate(
@@ -208,7 +298,70 @@ router.patch('/:id', async (req, res) => {
       return res.status(404).json({ error: 'Task not found or you cannot update it.' })
     }
 
-    return res.json({ task: serializeTask(task) })
+    const serializedTask = serializeTask(task)
+    const previousAssigneeId = previous.assignedTo?.toString() || ''
+    const assignmentChanged = previousAssigneeId !== serializedTask.assignedTo
+    const statusChanged = previous.status !== task.status
+    emitWorkspace('task_updated', { task: serializedTask })
+    if (assignmentChanged && task.assignedTo) {
+      emitWorkspace('task_assigned', { task: serializedTask })
+      await createNotification({
+        userId: task.assignedTo._id,
+        type: 'task_assigned',
+        title: 'Task assigned to you',
+        message: `You were assigned "${task.title}".`,
+        taskId: task._id,
+      })
+      await createActivity({
+        actor: req.authenticatedUser,
+        type: 'task_assigned',
+        message: `${req.authenticatedUser.fullName} assigned "${task.title}" to ${task.assignedTo.fullName}.`,
+        taskId: task._id,
+      })
+    }
+    if (statusChanged) {
+      emitWorkspace('task_status_changed', { task: serializedTask })
+      const message = statusActivityMessage(req.authenticatedUser.fullName, task)
+      await createActivity({
+        actor: req.authenticatedUser,
+        type: 'task_status_changed',
+        message,
+        taskId: task._id,
+      })
+      await notifyWorkspace({
+        type: 'task_status_changed',
+        title: 'Task status changed',
+        message,
+        taskId: task._id,
+        excludeUserIds: [req.userId],
+      })
+    }
+
+    const nonStatusUpdates = Object.keys(updates).filter(
+      (field) => field !== 'status' && field !== 'assignedTo',
+    )
+    if (nonStatusUpdates.length > 0) {
+      const changes = []
+      if ('title' in updates || 'description' in updates) changes.push('task details')
+      if ('priority' in updates) changes.push(`priority to ${task.priority}`)
+      if ('dueDate' in updates) changes.push(`deadline to ${task.dueDate}`)
+      const message = `${req.authenticatedUser.fullName} updated ${changes.join(' and ')} for "${task.title}".`
+      await createActivity({
+        actor: req.authenticatedUser,
+        type: 'task_updated',
+        message,
+        taskId: task._id,
+      })
+      await notifyWorkspace({
+        type: 'task_updated',
+        title: 'Task details updated',
+        message,
+        taskId: task._id,
+        excludeUserIds: [req.userId],
+      })
+    }
+
+    return res.json({ task: serializedTask })
   } catch (error) {
     console.error('Update task error:', error)
     return res.status(500).json({ error: 'Unable to update task.' })
@@ -226,6 +379,23 @@ router.delete('/:id', requireAdmin, async (req, res) => {
     if (!deleted) {
       return res.status(404).json({ error: 'Task not found.' })
     }
+
+    await TaskComment.deleteMany({ taskId: id })
+    emitWorkspace('task_deleted', { taskId: id })
+    const message = `${req.authenticatedUser.fullName} deleted "${deleted.title}".`
+    await createActivity({
+      actor: req.authenticatedUser,
+      type: 'task_deleted',
+      message,
+      taskId: deleted._id,
+    })
+    await notifyWorkspace({
+      type: 'task_updated',
+      title: 'Task deleted',
+      message,
+      taskId: deleted._id,
+      excludeUserIds: [req.userId],
+    })
 
     return res.json({ ok: true })
   } catch (error) {

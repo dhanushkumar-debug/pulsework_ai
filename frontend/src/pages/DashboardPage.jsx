@@ -11,7 +11,10 @@ import {
   Trash2,
 } from 'lucide-react'
 import { Badge, Button, Card, CardContent, CardHeader, Input } from '../components/ui'
+import { TaskComments } from '../components/TaskComments'
+import { TeamActivity } from '../components/TeamActivity'
 import { useAuth } from '../context/useAuth'
+import { useRealtimeTasks } from '../hooks/useRealtimeTasks'
 import {
   deleteTask,
   fetchMockTasks,
@@ -24,7 +27,7 @@ import { priorityBadgeClasses, statusBadgeClasses } from '../lib/taskStyles'
 const STATUS_FILTERS = ['All', 'Pending', 'In Progress', 'Completed']
 
 export function DashboardPage() {
-  const { token, user, logout } = useAuth()
+  const { token, user, logout, socket, realtimeStatus } = useAuth()
   const navigate = useNavigate()
   const [tasks, setTasks] = useState([])
   const [employees, setEmployees] = useState([])
@@ -37,6 +40,8 @@ export function DashboardPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('All')
   const isAdmin = user?.role === 'admin'
+
+  useRealtimeTasks(socket, setTasks)
 
   useEffect(() => {
     let active = true
@@ -224,6 +229,11 @@ export function DashboardPage() {
                 ? 'Manage tasks across the team, assign employees, and update progress.'
                 : 'View team tasks, track your assignments, and create tasks for yourself.'}
             </p>
+            <p className="mt-1 text-xs text-slate-500" aria-live="polite">
+              {user?.isDemo
+                ? 'Live updates are unavailable in demo mode.'
+                : `Live updates ${realtimeStatus}.`}
+            </p>
           </div>
           <div className="flex flex-wrap gap-3">
             <Button asChild variant="outline">
@@ -388,6 +398,7 @@ export function DashboardPage() {
                         </form>
                       </details>
                     )}
+                    <TaskComments taskId={task.id} />
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 self-start">
@@ -455,6 +466,8 @@ export function DashboardPage() {
             )}
           </div>
         </Card>
+
+        <TeamActivity />
 
         <Card>
           <CardHeader className="flex flex-col justify-between gap-3 border-b border-slate-100 sm:flex-row sm:items-center">

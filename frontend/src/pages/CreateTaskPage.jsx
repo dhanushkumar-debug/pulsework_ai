@@ -3,12 +3,14 @@ import { useForm } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ClipboardList, Trash2 } from 'lucide-react'
 import { Badge, Button, Card, CardHeader, Input, Label } from '../components/ui'
+import { TaskComments } from '../components/TaskComments'
 import { useAuth } from '../context/useAuth'
+import { useRealtimeTasks } from '../hooks/useRealtimeTasks'
 import { createTask, deleteTask, fetchTaskAssignees, fetchTasks, updateTask } from '../lib/api'
 import { priorityBadgeClasses } from '../lib/taskStyles'
 
 export function CreateTaskPage() {
-  const { token, user, logout } = useAuth()
+  const { token, user, logout, socket } = useAuth()
   const navigate = useNavigate()
   const [tasks, setTasks] = useState([])
   const [employees, setEmployees] = useState([])
@@ -28,6 +30,8 @@ export function CreateTaskPage() {
     },
   })
   const isAdmin = user?.role === 'admin'
+
+  useRealtimeTasks(socket, setTasks)
 
   useEffect(() => {
     let active = true
@@ -90,7 +94,10 @@ export function CreateTaskPage() {
     setSubmitMessage('')
     try {
       const data = await createTask(token, taskData)
-      setTasks((prev) => [data.task, ...prev])
+      setTasks((prev) => [
+        data.task,
+        ...prev.filter((task) => task.id !== data.task.id),
+      ])
       setSubmitMessage('Task saved to MongoDB.')
       reset({
         title: '',
@@ -359,6 +366,7 @@ export function CreateTaskPage() {
                     <p className="text-xs text-slate-500">
                       Assigned to {task.assignedEmployee} · Due {task.dueDate}
                     </p>
+                    <TaskComments taskId={task.id} />
                   </div>
 
                   <div className="flex items-center gap-2 self-start">
