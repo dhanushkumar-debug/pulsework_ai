@@ -1,6 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Image, LayoutDashboard, LogOut, Menu, PlusCircle, Sparkles, User, X } from 'lucide-react'
+import {
+  History,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  PlusCircle,
+  Sparkles,
+  User,
+  X,
+} from 'lucide-react'
 import { useAuth } from '../context/useAuth'
 import { Button } from './ui'
 import { NotificationCenter } from './NotificationCenter'
@@ -60,9 +69,6 @@ export function Layout() {
             <NavLink to="/" end className={navLinkClass}>
               Home
             </NavLink>
-            <NavLink to="/features" className={navLinkClass}>
-              Features
-            </NavLink>
             <NavLink to="/dashboard" className={navLinkClass}>
               <LayoutDashboard size={15} aria-hidden="true" />
               Dashboard
@@ -71,16 +77,16 @@ export function Layout() {
               <PlusCircle size={15} aria-hidden="true" />
               Create Task
             </NavLink>
+            {user?.role === 'admin' && (
+              <NavLink to="/admin/login-history" className={navLinkClass}>
+                <History size={15} aria-hidden="true" />
+                Login history
+              </NavLink>
+            )}
             {isAuthenticated && (
               <NavLink to="/assistant" className={navLinkClass}>
                 <Sparkles size={15} aria-hidden="true" />
                 AI Assistant
-              </NavLink>
-            )}
-            {isAuthenticated && (
-              <NavLink to="/photos" className={navLinkClass}>
-                <Image size={15} aria-hidden="true" />
-                Photos
               </NavLink>
             )}
             {isAuthenticated && (
@@ -137,9 +143,6 @@ export function Layout() {
               <NavLink to="/" end className={navLinkClass}>
                 Home
               </NavLink>
-              <NavLink to="/features" className={navLinkClass}>
-                Features
-              </NavLink>
               <NavLink to="/dashboard" className={navLinkClass}>
                 <LayoutDashboard size={15} aria-hidden="true" />
                 Dashboard
@@ -150,13 +153,15 @@ export function Layout() {
               </NavLink>
               {isAuthenticated ? (
                 <>
+                  {user?.role === 'admin' && (
+                    <NavLink to="/admin/login-history" className={navLinkClass}>
+                      <History size={15} aria-hidden="true" />
+                      Login history
+                    </NavLink>
+                  )}
                   <NavLink to="/assistant" className={navLinkClass}>
                     <Sparkles size={15} aria-hidden="true" />
                     AI Assistant
-                  </NavLink>
-                  <NavLink to="/photos" className={navLinkClass}>
-                    <Image size={15} aria-hidden="true" />
-                    Photos
                   </NavLink>
                   <NavLink to="/profile" className={navLinkClass}>
                     <User size={15} aria-hidden="true" />
@@ -196,9 +201,6 @@ export function Layout() {
             <Link className="hover:text-violet-700" to="/">
               Home
             </Link>
-            <Link className="hover:text-violet-700" to="/features">
-              Features
-            </Link>
             {isAuthenticated ? (
               <>
                 <Link className="hover:text-violet-700" to="/dashboard">
@@ -209,9 +211,6 @@ export function Layout() {
                 </Link>
                 <Link className="hover:text-violet-700" to="/assistant">
                   AI Assistant
-                </Link>
-                <Link className="hover:text-violet-700" to="/photos">
-                  Photos
                 </Link>
                 <Link className="hover:text-violet-700" to="/profile">
                   Profile

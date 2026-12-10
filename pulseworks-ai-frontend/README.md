@@ -90,8 +90,8 @@ deadline notification when a task is due today or tomorrow; the server checks ho
 
 ## Run locally
 
-Run all commands from the project root. The React app is in `frontend/`, API modules are in
-`backend/`, and the Express entry point and database connection are in `server/`.
+Run all commands from the project root. The React app is in `frontend/`, and the Express API,
+database connection, and application entry point are in `backend/`.
 
 Install dependencies:
 
@@ -117,3 +117,36 @@ npm run dev
 npm run build
 npm run lint
 ```
+
+## Deploy the frontend to Vercel
+
+Set Vercel's **Root Directory** to the project root (the directory containing `package.json`
+and `vercel.json`), not `frontend/`. The Vercel configuration builds the Vite app into
+`frontend/dist` and rewrites client-side routes to `index.html`, so refreshing a React Router
+page does not return a Vercel 404.
+
+Set the `VITE_API_URL` environment variable in Vercel to the public URL of your deployed API.
+Without it, the frontend defaults to `http://localhost:5000`, which points to each visitor's own
+computer rather than your backend.
+
+## Run with Docker
+
+The root `Dockerfile` builds the frontend and runs it with the API in a single container. The API
+serves both the frontend and `/api` endpoints on port `5000`.
+
+1. Copy `.env.example` to `.env` and set valid MongoDB credentials and a unique `JWT_SECRET`.
+2. Build the image from the project root:
+
+   ```sh
+   docker build -t pulseworks .
+   ```
+
+3. Run the container with your environment:
+
+   ```sh
+   docker run --rm --name pulseworks --env-file .env -p 5000:5000 pulseworks
+   ```
+
+Open `http://localhost:5000`. For a deployed domain, set `CORS_ORIGINS` to the exact public
+frontend origin so Socket.IO connections are allowed. The frontend uses same-origin API requests
+in production, so it does not need a `VITE_API_URL` when served from this container.

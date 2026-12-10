@@ -19,7 +19,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['backend/**/*.js', 'server/**/*.js', 'frontend/vite.config.js'],
+    files: ['backend/**/*.js', 'frontend/vite.config.js'],
     extends: [js.configs.recommended],
     languageOptions: {
       globals: globals.node,

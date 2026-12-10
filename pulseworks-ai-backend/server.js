@@ -1,26 +1,35 @@
-import 'dotenv/config'
+import dotenv from 'dotenv'
 import cors from 'cors'
 import express from 'express'
 import helmet from 'helmet'
 import { createServer } from 'node:http'
 import mongoose from 'mongoose'
+import { fileURLToPath } from 'node:url'
+
+dotenv.config({
+  path: fileURLToPath(new URL('../.env', import.meta.url)),
+})
+
 import { connectDB } from './config/db.js'
-import aiRoutes from '../backend/routes/ai.js'
-import authRoutes from '../backend/routes/auth.js'
-import { getConfiguredAdminEmail, getJwtSecret } from '../backend/middleware/auth.js'
-import { User } from '../backend/models/User.js'
-import photoRoutes from '../backend/routes/photos.js'
-import realtimeRoutes from '../backend/routes/realtime.js'
-import { initializeSocketServer } from '../backend/realtime/socket.js'
-import { startDeadlineNotifications } from '../backend/services/realtime.js'
-import taskRoutes from '../backend/routes/tasks.js'
+import aiRoutes from './routes/ai.js'
+import adminRoutes from './routes/admin.js'
+import authRoutes from './routes/auth.js'
+import { getConfiguredAdminEmail, getJwtSecret } from './middleware/auth.js'
+import { User } from './models/User.js'
+import photoRoutes from './routes/photos.js'
+import realtimeRoutes from './routes/realtime.js'
+import { initializeSocketServer } from './realtime/socket.js'
+import { startDeadlineNotifications } from './services/realtime.js'
+import taskRoutes from './routes/tasks.js'
 
 const app = express()
 const port = Number(process.env.PORT) || 5000
+const frontendDist = fileURLToPath(new URL('../pulseworks-ai-frontend/dist/', import.meta.url))
 
 const configuredOrigins = process.env.CORS_ORIGINS?.trim()
 const allowedOrigins = (
-  configuredOrigins || 'http://localhost:5173,http://127.0.0.1:5173'
+  configuredOrigins ||
+  'http://localhost:5000,http://127.0.0.1:5000,http://localhost:5173,http://127.0.0.1:5173'
 )
   .split(',')
   .map((origin) => origin.trim())
@@ -55,10 +64,19 @@ app.get('/api/health', (_req, res) => {
 })
 
 app.use('/api/auth', authRoutes)
+app.use('/api/admin', adminRoutes)
 app.use('/api/ai', aiRoutes)
 app.use('/api/photos', photoRoutes)
 app.use('/api', realtimeRoutes)
 app.use('/api/tasks', taskRoutes)
+
+app.use(express.static(frontendDist))
+app.get(/.*/, (req, res, next) => {
+  if (req.path === '/api' || req.path.startsWith('/api/')) return next()
+  return res.sendFile('index.html', { root: frontendDist }, (error) => {
+    if (error) next(error)
+  })
+})
 
 app.use((err, _req, res, _next) => {
   if (err?.message?.includes('CORS')) {

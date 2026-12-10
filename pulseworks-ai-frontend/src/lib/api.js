@@ -1,6 +1,8 @@
 import axios from 'axios'
 
-export const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, '')
+export const API_BASE_URL = (
+  import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:5000' : '')
+).replace(/\/$/, '')
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -111,6 +113,10 @@ export function registerUser(payload) {
 
 export function loginUser(payload) {
   return request('/api/auth/login', { method: 'POST', body: payload })
+}
+
+export function fetchLoginAudit(token, page = 1) {
+  return request(`/api/admin/login-audit?page=${page}`, { token })
 }
 
 export function askTaskAssistant(token, prompt) {

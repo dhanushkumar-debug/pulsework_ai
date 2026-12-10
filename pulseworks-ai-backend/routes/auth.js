@@ -2,16 +2,48 @@ import bcrypt from 'bcryptjs'
 import express from 'express'
 import rateLimit from 'express-rate-limit'
 import { getUserRole, requireAuth, signAuthToken } from '../middleware/auth.js'
+import { LoginAuditLog } from '../models/LoginAuditLog.js'
 import { User } from '../models/User.js'
 import { notifyWorkspaceMemberAdded } from '../services/realtime.js'
 
 const router = express.Router()
+
+function normalizeAuditEmail(email) {
+  return typeof email === 'string' ? email.trim().toLowerCase().slice(0, 254) : ''
+}
+
+async function recordLoginAttempt({ email, user, outcome }) {
+  const record = { outcome }
+  const normalizedEmail = user?.email || normalizeAuditEmail(email)
+
+  if (normalizedEmail) {
+    record.email = normalizedEmail
+  }
+  if (user) {
+    record.userId = user._id
+    record.fullName = user.fullName
+  }
+
+  await LoginAuditLog.create(record)
+}
+
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   message: { error: 'Too many authentication attempts. Please try again later.' },
+  async handler(req, res, _next, options) {
+    if (req.path === '/login') {
+      try {
+        await recordLoginAttempt({ email: req.body?.email, outcome: 'failure' })
+      } catch (error) {
+        console.error('Login audit logging error:', error)
+        return res.status(500).json({ error: 'Unable to record login attempt.' })
+      }
+    }
+    return res.status(options.statusCode).json(options.message)
+  },
 })
 
 function serializeUser(user) {
@@ -68,23 +100,27 @@ router.post('/register', authLimiter, async (req, res) => {
 
 router.post('/login', authLimiter, async (req, res) => {
   try {
-    const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : ''
-    const password = typeof req.body.password === 'string' ? req.body.password : ''
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : ''
+    const password = typeof req.body?.password === 'string' ? req.body.password : ''
 
     if (!email || !password) {
+      await recordLoginAttempt({ email, outcome: 'failure' })
       return res.status(400).json({ error: 'Email and password are required.' })
     }
 
     const user = await User.findOne({ email })
     if (!user) {
+      await recordLoginAttempt({ email, outcome: 'failure' })
       return res.status(401).json({ error: 'Invalid email or password.' })
     }
 
     const valid = await bcrypt.compare(password, user.passwordHash)
     if (!valid) {
+      await recordLoginAttempt({ email, user, outcome: 'failure' })
       return res.status(401).json({ error: 'Invalid email or password.' })
     }
 
+    await recordLoginAttempt({ email, user, outcome: 'success' })
     const token = signAuthToken(user)
     return res.json({
       token,

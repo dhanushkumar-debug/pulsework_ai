@@ -1,9 +1,11 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
+import { CreateTaskWorkspaceLayout } from './components/CreateTaskWorkspaceLayout'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { PublicOnlyRoute } from './components/PublicOnlyRoute'
 import { AuthProvider } from './context/AuthContext'
 import { AuthPage } from './pages/AuthPage'
+import { AdminLoginHistoryPage } from './pages/AdminLoginHistoryPage'
 import { CreateTaskPage } from './pages/CreateTaskPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { FeaturesPage } from './pages/FeaturesPage'
@@ -31,9 +33,13 @@ function App() {
 
             <Route element={<ProtectedRoute />}>
               <Route path="/dashboard" element={<DashboardPage />} />
-              <Route path="/create-task" element={<CreateTaskPage />} />
+              <Route path="/admin/login-history" element={<AdminLoginHistoryPage />} />
+              <Route path="/create-task" element={<CreateTaskWorkspaceLayout />}>
+                <Route index element={<CreateTaskPage />} />
+                <Route path="photos" element={<PhotosPage />} />
+              </Route>
               <Route path="/assistant" element={<TaskAssistantPage />} />
-              <Route path="/photos" element={<PhotosPage />} />
+              <Route path="/photos" element={<Navigate to="/create-task/photos" replace />} />
               <Route path="/profile" element={<ProfilePage />} />
             </Route>
 
