@@ -2,15 +2,15 @@ FROM node:22-alpine
 
 WORKDIR /app
 
-COPY package.json package-lock.json ./
+COPY package.json package-lock.json* ./
 
-RUN npm ci --omit=dev
+RUN npm install --omit=dev
 
-COPY backend ./backend
+COPY . .
 
 ENV NODE_ENV=production
 ENV PORT=5000
 
 EXPOSE 5000
 
-CMD ["node", "backend/index.js"]
+CMD ["npm", "start"]
