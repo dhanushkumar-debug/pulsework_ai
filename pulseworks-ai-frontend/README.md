@@ -6,7 +6,8 @@ The dashboard also loads sample task suggestions from the public DummyJSON mock 
 
 ## Environment setup
 
-Copy `.env.example` to `.env` and fill in your MongoDB credentials and `MONGODB_URI`:
+From the project root, copy `pulseworks-ai-backend/.env.example` to `.env` and fill in your
+MongoDB credentials and `MONGODB_URI`:
 
 - `PORT` (default `5000`)
 - `CORS_ORIGINS` (comma-separated frontend origins)
@@ -14,9 +15,9 @@ Copy `.env.example` to `.env` and fill in your MongoDB credentials and `MONGODB_
 - `MONGODB_DB_NAME` (default `pulseworks`)
 - `JWT_SECRET` (required; random, at least 32 characters)
 - `ADMIN_EMAIL` (optional; the email address of the single administrator account)
-- `GEMINI_API_KEY` (required for the AI task assistant)
+- `GEMINI_API_KEY` (optional; required for the AI task assistant)
 - `GEMINI_MODEL` (default `gemini-3.5-flash-lite`)
-- `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` (required for photo uploads)
+- `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` (optional; required for photo uploads)
 
 The authenticated AI task assistant can find tasks by status, priority, assignee, or due date,
 and propose task changes allowed for the current user's role. It asks for confirmation before
@@ -90,13 +91,13 @@ deadline notification when a task is due today or tomorrow; the server checks ho
 
 ## Run locally
 
-Run all commands from the project root. The React app is in `frontend/`, and the Express API,
-database connection, and application entry point are in `backend/`.
+Run all commands from the project root. The React app is in `pulseworks-ai-frontend/`, and the
+Express API, database connection, and application entry point are in `pulseworks-ai-backend/`.
 
 Install dependencies:
 
 ```sh
-npm install
+npm ci
 ```
 
 Start the Express + MongoDB API server (port `5000`):
@@ -120,33 +121,47 @@ npm run lint
 
 ## Deploy the frontend to Vercel
 
-Set Vercel's **Root Directory** to the project root (the directory containing `package.json`
-and `vercel.json`), not `frontend/`. The Vercel configuration builds the Vite app into
-`frontend/dist` and rewrites client-side routes to `index.html`, so refreshing a React Router
-page does not return a Vercel 404.
+Connect the repository whose root contains `pulseworks-ai-frontend/` and
+`pulseworks-ai-backend/` (not a surrounding workspace that only contains this repository as a
+nested Git directory). Set Vercel's **Root Directory** to `pulseworks-ai-frontend`. Its
+`vercel.json` builds the Vite app into `dist` and rewrites client-side routes to `index.html`,
+so refreshing a React Router page does not return a Vercel 404. Set Vercel's Node.js version to
+22.x.
 
-Set the `VITE_API_URL` environment variable in Vercel to the public URL of your deployed API.
-Without it, the frontend defaults to `http://localhost:5000`, which points to each visitor's own
-computer rather than your backend.
+Set the `VITE_API_URL` environment variable in Vercel to your Render service URL, for example
+`https://your-service.onrender.com` without a trailing slash. Set it for each deployment
+environment you use. This value is public and must not contain secrets.
 
-## Run with Docker
+## Deploy the backend to Render
 
-The root `Dockerfile` builds the frontend and runs it with the API in a single container. The API
-serves both the frontend and `/api` endpoints on port `5000`.
+Create a Render Blueprint from the same project repository. The root `render.yaml` installs
+dependencies, builds the frontend, starts the API with `npm run server`, and checks
+`/api/health`. It generates `JWT_SECRET` and prompts you to provide `MONGODB_URI`. The Render
+service uses the repository root so its lockfile and frontend build are available to the backend.
 
-1. Copy `.env.example` to `.env` and set valid MongoDB credentials and a unique `JWT_SECRET`.
-2. Build the image from the project root:
+Ensure your MongoDB provider permits connections from Render's outbound IP addresses. Do not
+allow all source IPs to reach your production database.
 
-   ```sh
-   docker build -t pulseworks .
-   ```
+Deploy Render first, then set `VITE_API_URL` in Vercel to the Render URL and deploy the
+frontend. Afterward, set `CORS_ORIGINS` on Render to the exact frontend origin, such as
+`https://your-app.vercel.app`. Include any custom frontend domain as well. This also allows the
+app's Socket.IO connection; the backend's default CORS origins are localhost-only.
 
-3. Run the container with your environment:
+For admin access, deploy with `ADMIN_EMAIL` unset, then register the account through the
+deployed app. Set `ADMIN_EMAIL` on Render to that account's email and restart the service. The
+backend refuses to start if the configured admin account does not exist.
 
-   ```sh
-   docker run --rm --name pulseworks --env-file .env -p 5000:5000 pulseworks
-   ```
+Set `GEMINI_API_KEY` and the three Cloudinary variables on Render if you want AI assistance and
+photo uploads. These are optional for starting the API.
 
-Open `http://localhost:5000`. For a deployed domain, set `CORS_ORIGINS` to the exact public
-frontend origin so Socket.IO connections are allowed. The frontend uses same-origin API requests
-in production, so it does not need a `VITE_API_URL` when served from this container.
+## Run the backend with Docker
+
+The backend Dockerfile builds an API-only container. From the project root, run:
+
+```sh
+docker build -t pulseworks-ai-backend ./pulseworks-ai-backend
+docker run --rm --name pulseworks-ai-backend --env-file .env -p 5000:5000 pulseworks-ai-backend
+```
+
+The frontend remains a separate deployment and should use the container's public URL as
+`VITE_API_URL`.

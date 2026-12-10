@@ -8,7 +8,7 @@
     "server": "node pulseworks-ai-backend/server.js",
     "dev:server": "node --watch pulseworks-ai-backend/server.js",
     "build": "vite build --config pulseworks-ai-frontend/vite.config.js pulseworks-ai-frontend",
-    "lint": "eslint .",
+    "lint": "npm --prefix pulseworks-ai-frontend run lint",
     "preview": "vite preview --config pulseworks-ai-frontend/vite.config.js pulseworks-ai-frontend"
   },
   "dependencies": {
