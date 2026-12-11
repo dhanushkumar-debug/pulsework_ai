@@ -14,7 +14,7 @@ MongoDB credentials and `MONGODB_URI`:
 - `MONGODB_URI`
 - `MONGODB_DB_NAME` (default `pulseworks`)
 - `JWT_SECRET` (required; random, at least 32 characters)
-- `ADMIN_EMAIL` (optional; the email address of the single administrator account)
+- `ADMIN_EMAIL` (optional; comma-separated email addresses of administrator accounts)
 - `GEMINI_API_KEY` (optional; required for the AI task assistant)
 - `GEMINI_MODEL` (default `gemini-3.5-flash-lite`)
 - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` (optional; required for photo uploads)
@@ -33,13 +33,13 @@ team tasks, and update the status of tasks assigned to them. Admins can create a
 edit task details, change priority or status, reassign tasks, and delete tasks. The API enforces
 these permissions; changing client-side controls does not grant access.
 
-To configure the sole administrator, first register the account, then set `ADMIN_EMAIL` in the
-project-root `.env` to that account's email address and restart the backend. Only that account is
-treated as an admin; every other account is an employee, even if old MongoDB documents contain a
+To configure administrators, first register each account, then set `ADMIN_EMAIL` in the
+project-root `.env` to their email addresses separated by commas (for example,
+`admin@example.com,admin@gmail.com`) and restart the backend. Only the listed accounts are treated
+as admins; every other account is an employee, even if old MongoDB documents contain a
 `role: 'admin'` field. If `ADMIN_EMAIL` is unset, there is no admin. The server refuses to start if
-the configured email is invalid or doesn't match an existing account. Changing this setting
-transfers admin access to another account. Newly created tasks are linked to user accounts; legacy
-tasks can be assigned to an employee from the admin dashboard.
+an address is invalid or doesn't match an existing account. Newly created tasks are linked to user
+accounts; legacy tasks can be assigned to an employee from the admin dashboard.
 
 When migrating from an older setup, replace `ADMIN_USER_ID` in `.env` with `ADMIN_EMAIL`; the
 backend reports an error if only the old setting is present.
@@ -91,7 +91,7 @@ deadline notification when a task is due today or tomorrow; the server checks ho
 
 ## Run locally
 
-Run all commands from the project root. The React app is in `pulseworks-ai-frontend/`, and the
+Run all commands from the project root. The React app is in `frontend/`, and the
 Express API, database connection, and application entry point are in `pulseworks-ai-backend/`.
 
 Install dependencies:
@@ -121,9 +121,9 @@ npm run lint
 
 ## Deploy the frontend to Vercel
 
-Connect the repository whose root contains `pulseworks-ai-frontend/` and
+Connect the repository whose root contains `frontend/` and
 `pulseworks-ai-backend/` (not a surrounding workspace that only contains this repository as a
-nested Git directory). Set Vercel's **Root Directory** to `pulseworks-ai-frontend`. Its
+nested Git directory). Set Vercel's **Root Directory** to `frontend`. Its
 `vercel.json` builds the Vite app into `dist` and rewrites client-side routes to `index.html`,
 so refreshing a React Router page does not return a Vercel 404. Set Vercel's Node.js version to
 22.x.
@@ -147,9 +147,9 @@ frontend. Afterward, set `CORS_ORIGINS` on Render to the exact frontend origin, 
 `https://your-app.vercel.app`. Include any custom frontend domain as well. This also allows the
 app's Socket.IO connection; the backend's default CORS origins are localhost-only.
 
-For admin access, deploy with `ADMIN_EMAIL` unset, then register the account through the
-deployed app. Set `ADMIN_EMAIL` on Render to that account's email and restart the service. The
-backend refuses to start if the configured admin account does not exist.
+For admin access, deploy with `ADMIN_EMAIL` unset, then register each admin account through the
+deployed app. Set `ADMIN_EMAIL` on Render to the admin addresses separated by commas and restart
+the service. The backend refuses to start if any configured admin account does not exist.
 
 Set `GEMINI_API_KEY` and the three Cloudinary variables on Render if you want AI assistance and
 photo uploads. These are optional for starting the API.

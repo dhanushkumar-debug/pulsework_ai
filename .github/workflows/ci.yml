@@ -26,7 +26,7 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             pulseworks-ai-backend/package-lock.json
-            pulseworks-ai-frontend/package-lock.json
+            frontend/package-lock.json
 
       - name: Install root dependencies
         run: npm ci
@@ -37,7 +37,7 @@ jobs:
 
       - name: Install frontend dependencies
         run: npm ci
-        working-directory: pulseworks-ai-frontend
+        working-directory: frontend
 
       - name: Lint
         run: npm run lint
