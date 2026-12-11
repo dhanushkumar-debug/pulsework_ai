@@ -59,7 +59,7 @@ jobs:
       - name: Scan dependencies
         uses: snyk/actions/node@master
         env:
-          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+          SNYK_TOKEN: ${{ secrets.SYNK_TOKEN }}
         with:
           args: --all-projects --severity-threshold=high
 
